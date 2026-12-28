@@ -1,17 +1,15 @@
 # Changelog
 
-## Unreleased — 0.1.3-dev.7
+## 0.1.3 — 2026-12-28
 
-- Start each key's permission check alongside window and field reads. Recheck the destination after permission is granted.
-- Use Chrome focus notifications and a bounded set of one-shot timers to check each digit sooner. A notification that arrives after an early check can still wake the next read for that digit. Stale timers cannot post another key.
-- Read the recently posted field and focus last, so changes that arrived during the other field reads can be observed in the same pass.
-- When regular confirmation checks run late, briefly request more precise wakeups after all six positions have been read back. Retain the original check and the same evidence of a successful connection.
-- Report aggregate input and confirmation timings and wakeup counts in local attempt records.
-- Wait for asynchronous field and focus updates. Recheck a missing digit on the original form and allow at most one guarded replay per request.
-- Track distinct positions sent, positions read back and replay count separately. Report the category of a hardware interruption without recording key contents.
-- Keep the handled-window guard across temporary failures to read the code. Verify positive connection evidence before dismissing the original source.
-- Avoid repeated focus walks and duplicate accessibility reads. Apply the AX timeout to this client's requests across elements.
-- Keep the public installer pinned to the v0.1.2 release.
+- Wait for field values and focus to agree before entering the next digit. Use Chrome focus notifications and short one-shot timers to reduce delays.
+- Allow one retry of a missing digit per request after checking the original window, field identities, focus and current values. Never restart an already submitted form.
+- Require positive connection evidence before dismissing the source. Check sooner when regular confirmation timers run late.
+- Distinguish positions sent, digits read back, retry count and connection status in local results. Record aggregate timings without recording digits.
+- Keep the handled-window guard through transient read failures. Check the exact extension page, and recheck the destination after each permission check.
+- Remove local debug paths before signing. Pin the installer to the v0.1.3 Apple Silicon binary.
+
+See [validation and limitations](docs/input-recovery.md) and [release checksums](docs/evidence/release-0.1.3.json).
 
 ## 0.1.2 — 2026-09-05
 
