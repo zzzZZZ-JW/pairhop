@@ -17,7 +17,11 @@ Never commit certificates, private keys, provisioning data, local status files, 
 ## Source map
 
 - `Sources/PairingCore/Rules.swift`: code normalization, exact extension URL checks and expected progress.
+- `Sources/PairingCore/InputProgress.swift`: readback, focus transitions and the single-position retry budget. Use synthetic input and monotonic time in tests.
+- `Sources/PairingCore/InputScheduling.swift` coordinates focus notifications, readback timers and per-key permission checks. All AX reads and input state transitions stay on the service queue.
+- `ReadTimer.swift` supplies one-shot timers. Keep the input and confirmation timers separate. `ConfirmationSchedule.swift` bounds extra read-only checks after six verified positions. Keep ordinary checks active and test both delayed and coalesced timer delivery.
 - `Sources/pairing-helper/Accessibility.swift`: bounded AX access, native-process signature checks and popup discovery.
+- `RequestDiscovery.swift`: window lifetime, initial readiness and revalidation before replay.
 - `Service.swift`: process/window observers, lifecycle, state snapshots.
 - `Pairing.swift`: bounded attempt state, guarded PID-directed input and positive connection evidence.
 - `Paths.swift` / `main.swift`: CLI installation, launchd management and command link ownership.
@@ -32,4 +36,4 @@ The published baseline and its limitations are in `docs/performance.md`. Keep me
 
 ## Releases
 
-Build on a trusted Mac with the maintainer's Developer ID identity. Verify signature and architecture; copy the binary to `pairhop-vVERSION-macos-arm64`, compute SHA-256, and update the installer version/hash before tagging. Publish that binary and `SHA256SUMS.txt` as release assets. The installer must not use an unpinned latest-release URL. Signing credentials are not part of CI or the repository. Notarization, when added, must be explicitly verified rather than inferred from a successful signature.
+Build on a trusted Mac with the maintainer’s Developer ID identity. The build script strips debug paths before signing. Check the signature, architecture, version and absence of local paths. Copy the signed binary to `pairhop-vVERSION-macos-arm64`, compute SHA-256 and pin the version and digest in the installer before tagging. Publish the binary, `install.sh` and their checksums in `SHA256SUMS` with an identical `SHA256SUMS.txt` for compatibility. The installer must not use an unpinned latest-release URL. Signing credentials are not part of CI or the repository. Notarization, when added, must be explicitly verified rather than inferred from a successful signature.

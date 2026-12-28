@@ -66,6 +66,7 @@ final class Observation {
 final class PairingService {
     let work = DispatchQueue(label: "pairing.active", qos: .utility)
     let disk = DispatchQueue(label: "pairing.records", qos: .utility)
+    let postAccessQueue = DispatchQueue(label: "pairing.post-access", qos: .userInitiated)
     var state = Snapshot()
     var observations: [pid_t: Observation] = [:]
     var workspaceTokens: [NSObjectProtocol] = []
@@ -75,13 +76,17 @@ final class PairingService {
     var stopped = false
     var suspended = false
     var active: Attempt?
-    var handledWindows: [AXUIElement] = []
-    var pendingSince: Double?
+    var handledWindows: [(app: NSRunningApplication, window: AXUIElement)] = []
+    var pendingSince: Double? {
+        didSet { if pendingSince == nil { pendingInput = nil } }
+    }
+    var pendingInput: HardwareInput?
     var recoveryGeneration = 0
     let keySource = CGEventSource(stateID: .privateState)
     init(automatic: Bool) { self.automatic = automatic; state.automaticInputEnabled = automatic }
 
     func run() {
+        AX.configureTimeout()
         let nc = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
                      NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
@@ -95,7 +100,7 @@ final class PairingService {
                     }
                     if let a = self.active,
                        NSWorkspace.shared.frontmostApplication?.processIdentifier != a.target.process.app.processIdentifier {
-                        self.finish(a,"aborted",reason:"foreground_changed")
+                        self.interrupt(a, reason: "foreground_changed")
                     }
                     if n.name == NSWorkspace.didActivateApplicationNotification {
                         guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
@@ -107,6 +112,7 @@ final class PairingService {
                         self.observations.removeAll()
                         self.pendingSince = nil
                     }
+                    self.active?.needsRevalidation = true
                     self.recoverProcesses()
                 }
             })
@@ -115,7 +121,7 @@ final class PairingService {
             workspaceTokens.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.work.async {
                     guard let self else { return }
-                    if let a = self.active { self.finish(a,"aborted",reason:"session_suspended") }
+                    if let a = self.active { self.interrupt(a, reason: "session_suspended") }
                     self.suspended = true
                     self.recoveryGeneration += 1
                     self.pendingSince = nil; self.state.state = "suspended"; self.save()
@@ -129,7 +135,7 @@ final class PairingService {
                 guard let self else { return }
                 if number == SIGUSR1 { self.recoverProcesses(); self.diagnose(); return }
                 self.stopped = true
-                if let a = self.active { self.finish(a,"aborted",reason:"service_stopped") }
+                if let a = self.active { self.interrupt(a, reason: "service_stopped") }
                 self.observations.removeAll(); self.state.state = "stopped"; self.save()
                 self.disk.async { exit(0) }
             }
@@ -217,12 +223,20 @@ final class PairingService {
     }
 
     func event(element: AXUIElement, notification: String) {
-        work.async(qos: .userInitiated) {
+        work.async(qos: .userInitiated, flags: .enforceQoS) {
             guard !self.stopped, self.state.state != "suspended" else { return }
             var pid: pid_t = 0
             guard AXUIElementGetPid(element,&pid) == .success,
                   let process = self.observations[pid]?.process else { return }
             self.state.eventCounts[process.kind + "/" + notification, default:0] += 1
+            if let attempt = self.active {
+                if notification == kAXFocusedUIElementChangedNotification {
+                    // The event is only a wakeup. The next tick still checks
+                    // the actual focus, field contents and request identity.
+                    if process.app == attempt.target.process.app { self.focusChanged(attempt) }
+                } else { attempt.needsRevalidation = true }
+                return
+            }
             if notification == kAXFocusedUIElementChangedNotification {
                 // Cheap ancestor walk: normal website fields never cause a browser-wide scan.
                 // Chrome can send this notification on its application element.
@@ -236,7 +250,7 @@ final class PairingService {
                 }
                 guard popup else { return }
             }
-            if process.kind == "helper", self.active == nil, self.pendingSince == nil {
+            if process.kind == "helper", self.pendingSince == nil {
                 // This signed system helper's window event may precede its AX text.
                 self.pendingSince = monotonic()
             }
@@ -245,22 +259,21 @@ final class PairingService {
         }
     }
     func scheduleInspection() {
-        guard !queued else { return }; queued = true
-        work.asyncAfter(deadline: .now() + .milliseconds(5), qos: .userInitiated) {
+        guard !queued, active == nil else { return }; queued = true
+        work.asyncAfter(deadline: .now() + .milliseconds(5), qos: .userInitiated, flags: .enforceQoS) {
             self.queued = false
             if self.automatic { self.inspect() } else { self.diagnose() }
         }
     }
     func processes(_ kind: String) -> [TrustedProcess] { observations.values.map(\.process).filter { $0.kind == kind } }
     func diagnose() {
-        guard state.accessibilityAuthorized else { save(); return }
-        let pins = processes("helper").flatMap(Discovery.pinWindows)
-        let popups = processes("chrome").flatMap(Discovery.popups)
-        state.sourceWindows = pins.count; state.targetWindows = popups.count
-        state.targetFieldCounts = popups.map { $0.fields.count }
-        state.focusedFieldIndex = popups.first.flatMap { popup in
-            popup.fields.firstIndex { AX.same($0,Discovery.focused(popup.process)) }
-        }
+        guard state.accessibilityAuthorized, !suspended, !stopped else { save(); return }
+        let pins = readSources()
+        let popups = readPopups()
+        state.sourceWindows = pins?.count; state.targetWindows = popups?.count
+        state.targetFieldCounts = popups?.map { $0.fields.count }
+        if case .field(let index) = popups?.first?.focus { state.focusedFieldIndex = index }
+        else { state.focusedFieldIndex = nil }
         save()
     }
     func save() {

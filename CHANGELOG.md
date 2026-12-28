@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.3 — 2026-12-28
+
+- Wait for field values and focus to agree before entering the next digit. Use Chrome focus notifications and short one-shot timers to reduce delays.
+- Allow one retry of a missing digit per request after checking the original window, field identities, focus and current values. Never restart an already submitted form.
+- Require positive connection evidence before dismissing the source. Check sooner when regular confirmation timers run late.
+- Distinguish positions sent, digits read back, retry count and connection status in local results. Record aggregate timings without recording digits.
+- Keep the handled-window guard through transient read failures. Check the exact extension page, and recheck the destination after each permission check.
+- Remove local debug paths before signing. Pin the installer to the v0.1.3 Apple Silicon binary.
+
+See [validation and limitations](docs/input-recovery.md) and [release checksums](docs/evidence/release-0.1.3.json).
+
 ## 0.1.2 — 2026-09-05
 
 First stable release, fixing repeated pairing triggers.

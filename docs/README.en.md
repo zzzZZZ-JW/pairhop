@@ -10,14 +10,14 @@ A native Swift executable plus a per-user LaunchAgent: no `.app`, menu bar, Dock
 
 ## Install and use
 
-Stable **v0.1.2** fixes missed pairing triggers after Chrome restarts and window reopening. See the [stability investigation and manual validation](stability-fix.md).
+**[v0.1.3](https://github.com/zzzZZZ-JW/pairhop/releases/tag/v0.1.3)** checks each digit and waits for the field value and focus to agree. When a digit stays missing, PairHop can retry that position once per request after verifying the same empty field and pairing context. It never clears fields, forces focus or resubmits a form. See [input recovery](input-recovery.md) and the [earlier Chrome restart fix](stability-fix.md).
 
-Stable v0.1.2 provides an Apple Silicon binary for macOS 14+ (the API deployment target). Actual device validation is limited to macOS 27 Beta, Chrome 152 and Apple's extension 3.3.0. It is Developer ID signed with Hardened Runtime, **not notarized**.
+The Apple Silicon binary targets macOS 14 or later. It is signed with Developer ID and uses Hardened Runtime. It has not been notarized. To update an existing installation, run the same pinned installer below.
 
 Install Apple's [official extension](https://chromewebstore.google.com/detail/icloud-passwords/pejdijmoenmkgeppbflobdenhhabjlaj), then run in a native arm64 terminal, without sudo:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/zzzZZZ-JW/pairhop/v0.1.2/install.sh | /bin/bash
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/zzzZZZ-JW/pairhop/v0.1.3/install.sh | /bin/bash
 export PATH="$HOME/.local/bin:$PATH"
 pairhop status
 ```
@@ -42,6 +42,8 @@ Then run `pairhop stop && pairhop start && pairhop status`. Accessibility and in
 Normal operation requires no terminal. After an aborted attempt, close the current pairing dialog and trigger a new one. PairHop never clears existing manual input or forces application focus.
 
 ## Evidence and limits
+
+The v0.1.3 pairing logic matches the `0.1.3-dev.7` build tested on one Mac with macOS 27.3.1, Chrome 159 and extension 3.4.1. All four manual attempts read back six digits and confirmed connection. Median time from form readiness to readback was 59.2 ms. Median time from discovery to confirmation was 462.8 ms. No live attempt required a retry. Missing digits were tested in offline simulations. See [measurements](input-recovery.md) and [release hashes](evidence/release-0.1.3.json).
 
 The original 30-cycle test used a UI automation tool that accessed Chrome's accessibility tree. Later user testing exposed missed triggers that those accesses masked. These samples measure performance with the tool present; they do not establish unattended restart reliability. Closing every window while leaving Chrome running is also a separate lifecycle scenario.
 
