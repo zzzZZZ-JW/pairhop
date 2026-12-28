@@ -12,6 +12,8 @@ A native Swift executable plus a per-user LaunchAgent: no `.app`, menu bar, Dock
 
 Stable **v0.1.2** fixes missed pairing triggers after Chrome restarts and window reopening. See the [stability investigation and manual validation](stability-fix.md).
 
+The **0.1.3-dev.7** source uses focus notifications to check the form sooner and tolerates different update times for field values and focus. It may retry one missing digit once per request after verifying the same empty field and the original pairing context. It never clears fields, forces focus or restarts a submitted form. The installer below still downloads v0.1.2. See the [review and test scope](input-recovery.md).
+
 Stable v0.1.2 provides an Apple Silicon binary for macOS 14+ (the API deployment target). Actual device validation is limited to macOS 27 Beta, Chrome 152 and Apple's extension 3.3.0. It is Developer ID signed with Hardened Runtime, **not notarized**.
 
 Install Apple's [official extension](https://chromewebstore.google.com/detail/icloud-passwords/pejdijmoenmkgeppbflobdenhhabjlaj), then run in a native arm64 terminal, without sudo:

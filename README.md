@@ -10,6 +10,8 @@ Swift 原生后台程序，由用户级 LaunchAgent 管理。**没有 `.app`、�
 
 > **v0.1.2 正式版**：提供 Apple Silicon 二进制，已用 Developer ID 签名，尚未公证。当前实机验证组合为 macOS 27.0 Beta、Chrome 152、官方扩展 3.3.0。项目最低编译目标为 macOS 14，其他系统、语言及输入法组合尚未完成兼容验收。
 
+当前源码为 **0.1.3-dev.7**。Chrome 发来焦点通知时，助手会立即核对六格，减少逐位等待。若值和焦点先后更新，助手会等待两者一致。确认同一格持续为空且请求未变时，整次配对最多补发一位。不会清空表单、移动焦点或接管已有输入。下方安装命令仍下载 v0.1.2。[查看审查结果和验证范围](docs/input-recovery.md)
+
 ## 安装
 
 先安装 Chrome 中 Apple 发布的 [iCloud 密码扩展](https://chromewebstore.google.com/detail/icloud-passwords/pejdijmoenmkgeppbflobdenhhabjlaj)，并在这台 Mac 上配置好 iCloud 密码。

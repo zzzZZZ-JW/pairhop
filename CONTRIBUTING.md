@@ -17,7 +17,11 @@ Never commit certificates, private keys, provisioning data, local status files, 
 ## Source map
 
 - `Sources/PairingCore/Rules.swift`: code normalization, exact extension URL checks and expected progress.
+- `Sources/PairingCore/InputProgress.swift`: readback, focus transitions and the single-position retry budget. Use synthetic input and monotonic time in tests.
+- `Sources/PairingCore/InputScheduling.swift` coordinates focus notifications, readback timers and per-key permission checks. All AX reads and input state transitions stay on the service queue.
+- `ReadTimer.swift` supplies one-shot timers. Keep the input and confirmation timers separate. `ConfirmationSchedule.swift` bounds extra read-only checks after six verified positions. Keep ordinary checks active and test both delayed and coalesced timer delivery.
 - `Sources/pairing-helper/Accessibility.swift`: bounded AX access, native-process signature checks and popup discovery.
+- `RequestDiscovery.swift`: window lifetime, initial readiness and revalidation before replay.
 - `Service.swift`: process/window observers, lifecycle, state snapshots.
 - `Pairing.swift`: bounded attempt state, guarded PID-directed input and positive connection evidence.
 - `Paths.swift` / `main.swift`: CLI installation, launchd management and command link ownership.

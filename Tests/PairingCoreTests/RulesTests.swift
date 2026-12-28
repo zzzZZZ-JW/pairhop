@@ -25,4 +25,24 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(PairingRules.isExpectedProgress(values:["0","1","9","","",""],pin:"012345",entered:2))
         XCTAssertFalse(PairingRules.isExpectedProgress(values:["0","","","","",""],pin:"012345",entered:2))
     }
+
+    func testLiteralOfficialPageRequiredEvenWhenURLComponentsWouldNormalizeIt() {
+        let origin = "chrome-extension://\(PairingRules.extensionID)"
+        XCTAssertTrue(PairingRules.isPopupURL(origin + "/page_popup.html#section"))
+        XCTAssertTrue(PairingRules.isCompletionURL(origin + "/completion_list.html?x=1"))
+        XCTAssertFalse(PairingRules.isPopupURL(origin + "/completion_list.html"))
+        for path in ["/%70age_popup.html", ":/page_popup.html", "/page_popup.html.extra", "/page_popup.html/"] {
+            XCTAssertFalse(PairingRules.isPopupURL(origin + path))
+        }
+        XCTAssertFalse(PairingRules.isCompletionURL(origin + "/%63ompletion_list.html"))
+    }
+
+    func testProgressRejectsInvalidInputsEvenWhenAllSixFieldsAreEmpty() {
+        let empty = Array(repeating: "", count: 6)
+        for invalid in ["", "12345", "1234567", "012AB5", "１２３４５６", "123 45", "ab😀"] {
+            XCTAssertFalse(PairingRules.isExpectedProgress(values: empty, pin: invalid, entered: 0))
+        }
+        XCTAssertFalse(PairingRules.isExpectedProgress(values: empty, pin: "012345", entered: -1))
+        XCTAssertFalse(PairingRules.isExpectedProgress(values: empty, pin: "012345", entered: 7))
+    }
 }
